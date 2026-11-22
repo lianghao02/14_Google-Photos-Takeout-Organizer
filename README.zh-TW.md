@@ -1,4 +1,4 @@
-# Google 相簿 Takeout 整理工具
+# Google 相簿 Takeout 整理工具 v1.4.0
 
 **繁體中文** | [English](README.md)
 
@@ -6,7 +6,7 @@
 
 `Takeout → 分析 → 人工確認 → 整理 → 驗證`
 
-輸出資料夾規格：[docs/匯出資料夾邏輯.txt](docs/匯出資料夾邏輯.txt)。
+輸出資料夾規格：[docs/匯出資料夾邏輯.txt](docs/匯出資料夾邏輯.txt)｜雲端版工作台：[colab/README.md](colab/README.md)。
 
 ## 專案概念與開發原因
 
@@ -16,15 +16,36 @@
 
 **典型流程**：加入同批全部分卷 → 檢查來源與容量 → 整理 → 查看 Review／Unknown-Date → 核對 verification.json。
 
+```mermaid
+flowchart TD
+    A["加入 Google Takeout ZIP / 資料夾\n(來源唯讀，絕不修改原檔)"] --> B["analyze：ZIP 安全解壓與跨卷掃描\n(Zip Bomb 攔截、CP437/Big5 修復、Phase-by-Phase JSON 配對)"]
+    B --> C["date_resolver：日期仲裁"]
+
+    C --> D{"日期來源判別"}
+    D -->|"JSON 與 EXIF 矛盾"| E["Review/Date-Conflict/"]
+    D -->|"Sidecar 不明確 / 無效 JSON"| F["Review/Ambiguous-Sidecar/\n或 Review/Invalid-JSON/"]
+    D -->|"僅有上傳時間或 mtime"| G["Review/Low-Confidence-Date/"]
+    D -->|"無法判定日期"| H["Unknown-Date/"]
+    D -->|"EXIF / JSON / 檔名 / 相簿明確日期"| I["SHA-256 重複檢測 +\nLive Photo / RAW 成對綁定"]
+
+    I --> J{"是否為重複副本?"}
+    J -->|"主檔案"| K["Photos_Archive/年/月/"]
+    J -->|"SHA-256 相同副本"| L["Duplicates/年/月/"]
+
+    E & F & G & H & K & L --> M["exporter：Copy-only 原子複製\n寫入 .gpto-part 暫存 → 成功才改名\n(同名不同內容自動遞增 __2，絕不覆寫)"]
+    M --> N["產出 manifest.json、verification.json\n與繁中互動式 HTML5 報告"]
+```
+
 ## 功能
 
-- **Copy-only 安全性**：不移動、不修改、不刪除、不覆寫原始 Takeout ZIP 或資料夾。
+- **Copy-only 安全性**：不移動、不修改、不刪除、不覆寫原始 Takeout ZIP 或資料夾；匯出寫入採 `.gpto-part` 暫存檔原子改名，中斷或磁碟滿時自動清除殘缺檔，同名不同內容自動遞增 `__2` 避讓。
 - **Live Photo 與 RAW 成對綁定**：自動將 iPhone Live Photo（`.HEIC` 照片 ＋ `.MOV` 動態短影片）與單眼相機 RAW+JPEG 視為同一組資產；短影片與 RAW 繼承拍攝日期並歸檔於同一年月資料夾，遇同名衝撞時同步更名，保持動態照片播放相容性。
 - **全域階段式 (Phase-by-Phase) 配對**：同目錄精確 ➜ 跨卷同路徑 ➜ 跨卷根目錄 ➜ 字首匹配嚴格階段式推進，杜絕跨多卷 ZIP 時低階候補搶佔高階 Sidecar JSON。
 - **日期仲裁與低信心分流**：仲裁順序為「EXIF 拍攝時間 ➜ Google JSON 拍攝時間 ➜ JSON 上傳時間 ➜ 檔名日期 ➜ 相簿目錄 ➜ 檔案修改時間 (mtime)」。只靠上傳時間或 mtime 的檔案不是拍攝日期，會放進 `Review/Low-Confidence-Date` 交人工確認。
 - **ZIP 安全防護與老舊 CP437/Big5 轉碼**：內建 1000:1 Zip Bomb 膨脹率攔截防護與符號連結過濾；自動修復早期 Windows 壓縮未標記 UTF-8 的繁體中文檔名。
 - **繁體中文互動式 HTML5 報告**：匯出後產出直覺報告，支援即時關鍵字搜尋、7 大分類篩選按鈕（含 Live Photo 成對、重複副本、待人工確認）與狀態徽章。
 - **重複檔隔離與完整性驗證**：以 SHA-256 分組完全相同的檔案並自動隔離副本；整理後逐檔比對大小與 SHA-256 雜湊，確保資料零失真。
+- **Google Colab 雲端工作台（v1.4.0 新增）**：`colab/` 提供增量整理（支援本地 SSD 暫存防 FUSE Errno 107 斷線）、AI 人臉與 CLIP 搜圖、老照片修復筆記本；詳見 [colab/README.md](colab/README.md)。
 
 ## 系統需求
 
@@ -62,7 +83,11 @@
 <output>/
 ├── Photos_Archive/    # 主要照片與影片歸檔
 ├── Duplicates/        # 完全相同的重複檔案
-├── Review/            # 日期衝突、Sidecar 不明確或日期僅為保底的人工確認項目
+├── Review/            # 需人工確認項目
+│   ├── Date-Conflict/         # JSON 與 EXIF 日期衝突
+│   ├── Ambiguous-Sidecar/     # Sidecar 對應不明確
+│   ├── Invalid-JSON/          # JSON 格式損毀或無效
+│   └── Low-Confidence-Date/   # 僅有上傳時間或 mtime 的保底日期
 ├── Unknown-Date/      # 無法可靠判定日期的媒體
 ├── manifest.json      # 來源、雜湊與輸出路徑清冊
 └── verification.json  # SHA-256 完整性驗證報告

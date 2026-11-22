@@ -3,12 +3,15 @@
 ## 核心元資料 (Metadata)
 - **Repository**：lianghao02/14_Google-Photos-Takeout-Organizer
 - **Branch**：main
-- **Commit SHA**：e21f691e9089f48dcab29fcbd99660c00c7363d3（本輪修改前基準，本輪已提交，最新提交以 Git 記錄為準）
+- **Commit SHA**：`ab30bdd`（已發布 `v1.4.0` `8ae3322`，並於 `2026-11-22` 補充繁英 README 流程圖與 v1.4.0 輸出結構）
 - **Skill Version**：v1.0.0
-- **Task Type**：FIX / HANDOFF
+- **Task Type**：RELEASE / DOCS
 - **Local Path Hint**：14_Google-Photos-Takeout-Organizer
 
 ---
+
+## 最新狀態 (v1.4.0 / 2026-11-19～2026-11-22)
+已發布 **v1.4.0**（新增 Colab AI 工作台、`.gpto-part` 原子暫存寫入、低信心日期分流至 `Review/Low-Confidence-Date` 與繁體中文專案邊界），並已於 `README.zh-TW.md` 與 `README.md` 補齊 Mermaid 流程圖、`colab/` 連結及完整輸出資料夾結構。以下保留 `v1.3.1` 詳細修改記錄；真實 Takeout 實測仍列於待驗證邊界。
 
 P26-10-22：使用者已授權提交與發布。此提交包含本輪已驗證的修正及 v1.3.1 版本更新。Tag、Release、部署與最終同步結果統一見控制中心 `docs/audit-release-20261022.md`，不得依提交前記錄重做修復。
 

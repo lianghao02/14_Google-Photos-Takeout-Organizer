@@ -1,4 +1,4 @@
-# Google Photos Takeout Organizer
+# Google Photos Takeout Organizer v1.4.0
 
 [繁體中文](README.zh-TW.md) | **English**
 
@@ -14,15 +14,36 @@ Safe, local, copy-only organization for Google Photos / Google Takeout ZIPs and 
 
 **典型流程**：加入同批全部分卷 → 檢查來源與容量 → 整理 → 查看 Review／Unknown-Date → 核對 verification.json。
 
+```mermaid
+flowchart TD
+    A["Add Takeout ZIPs / Folders\n(Read-only source, never modified)"] --> B["analyze: Safe ZIP Extraction & Cross-Volume Scan\n(Zip Bomb guard, CP437/Big5 fix, Phase-by-Phase JSON matching)"]
+    B --> C["date_resolver: Timestamp Arbitration"]
+
+    C --> D{"Timestamp Source"}
+    D -->|"JSON vs EXIF Conflict"| E["Review/Date-Conflict/"]
+    D -->|"Ambiguous Sidecar / Invalid JSON"| F["Review/Ambiguous-Sidecar/\nor Review/Invalid-JSON/"]
+    D -->|"Upload time or mtime only"| G["Review/Low-Confidence-Date/"]
+    D -->|"No valid date"| H["Unknown-Date/"]
+    D -->|"EXIF / JSON / Filename / Album date"| I["SHA-256 Deduplication +\nLive Photo / RAW Pair Binding"]
+
+    I --> J{"Duplicate?"}
+    J -->|"Primary file"| K["Photos_Archive/YYYY/MM/"]
+    J -->|"Byte-identical replica"| L["Duplicates/YYYY/MM/"]
+
+    E & F & G & H & K & L --> M["exporter: Copy-only Atomic Write\nWrite .gpto-part temp → rename on success\n(Increment __2 on collision, never overwrite)"]
+    M --> N["Generate manifest.json, verification.json\n& Interactive HTML5 Report"]
+```
+
 ## Features
 
-- **Copy-Only Safety**: Never modifies, moves, deletes, or overwrites original Takeout archives or folders. Original inputs remain 100% read-only.
+- **Copy-Only Safety**: Never modifies, moves, deletes, or overwrites original Takeout archives or folders. Original inputs remain 100% read-only; exports write atomically via `.gpto-part` temporary files before renaming and increment `__2` on name collisions.
 - **Live Photo & RAW Pair Binding**: Automatically pairs iPhone Live Photos (`.HEIC` + `.MOV`) and DSLR RAW+JPEG (`.ARW` + `.JPG`). Video pairs inherit timestamps, organize into matching year/month folders, and synchronize filenames during collisions to preserve Live Photo playback.
 - **Global Phase-by-Phase Sidecar Matching**: Strict multi-tier matching (Same-Folder Exact ➜ Same Relative Path Cross-Archive ➜ Root Cross-Archive ➜ Stem Fallback) prevents low-priority candidates from stealing sidecars across split ZIPs.
 - **日期判斷與低信心保底**: Resolves timestamps in order: `EXIF` ➜ `Google JSON taken time` ➜ `JSON creationTime` ➜ `Filename` ➜ `Folder` ➜ `Filesystem mtime fallback`, ZIP 解壓先還原封存內修改時間；只靠 `creationTime`（上傳時間）或 mtime 的檔案不等於拍攝時間，會放進 `Review/Low-Confidence-Date` 交人工確認；無效時間保留 `Unknown-Date`。
 - **ZIP Bomb Defense & Legacy Encoding Fix**: Built-in 1000:1 compression ratio limit and symlink filtering prevent archive attacks; automatically recovers legacy CP437/Big5 Chinese filenames when ZIP UTF-8 flags are absent.
 - **Interactive HTML5 Report**: Modern Slate/Blue responsive dashboard featuring instant search, 7 categorical filters (Live Photo pairs, duplicates, review items), KPI statistics, and Chinese warning badges.
 - **Deduplication & Cryptographic Verification**: Groups exact duplicates via SHA-256 and isolates replicas; verifies byte size and SHA-256 integrity after export.
+- **Google Colab Notebooks (v1.4.0)**: `colab/` provides incremental Drive organization (with local SSD staging against FUSE Errno 107), AI face/CLIP search, and photo restoration workflows; see [colab/README.md](colab/README.md).
 
 ## Requirements
 
@@ -104,9 +125,11 @@ Double-click **`RUN.bat`** in the project folder to open the desktop GUI.
 │   └── YYYY/
 │       └── MM/
 │           └── photo__dup001.jpg
-├── Review/            # Manual review (date conflicts or ambiguous sidecars)
+├── Review/            # Manual review (conflicts, ambiguous sidecars, or low-confidence dates)
 │   ├── Date-Conflict/
-│   └── Ambiguous-Sidecar/
+│   ├── Ambiguous-Sidecar/
+│   ├── Invalid-JSON/
+│   └── Low-Confidence-Date/
 ├── Unknown-Date/       # Media with no reliable date
 ├── manifest.json      # Full manifest: sources, hashes, and output paths
 └── verification.json  # Export integrity report (SHA-256)
