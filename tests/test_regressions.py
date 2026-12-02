@@ -462,6 +462,7 @@ def test_colab_notebooks_valid_syntax_and_ai_workbench_guardrails():
     assert "person_names.json" in nb04_all_src
     assert "Face_References" in nb04_all_src
     assert "video_rename_undo_log.json" in nb04_all_src
+    assert "rgb.thumbnail((1600, 1600))" in nb04_all_src
 
 
 def test_colab_restorer_notebook_py313_and_pytorch26_guardrails():
