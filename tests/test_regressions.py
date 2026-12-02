@@ -410,7 +410,7 @@ def test_colab_notebooks_valid_syntax_and_ai_workbench_guardrails():
 
     colab_dir = Path(__file__).resolve().parents[1] / "colab"
     notebooks = sorted(colab_dir.glob("*.ipynb"))
-    assert len(notebooks) == 3
+    assert len(notebooks) == 4
 
     for nb_file in notebooks:
         nb_data = json.loads(nb_file.read_text(encoding="utf-8"))
@@ -449,6 +449,19 @@ def test_colab_notebooks_valid_syntax_and_ai_workbench_guardrails():
     assert "def _save_face_cache(" in step5_src
 
     assert "text_model.encode(" in step6_src
+    assert "person_names.json" in step6_src
+
+    nb04 = json.loads((colab_dir / "04_影片人物辨識與規格化命名.ipynb").read_text(encoding="utf-8"))
+    nb04_all_src = "\n".join(
+        "".join(c.get("source", [])) for c in nb04["cells"] if c.get("cell_type") == "code"
+    )
+    assert "def ensure_drive_connected()" in nb04_all_src
+    assert "EXECUTE_RENAME = False" in nb04_all_src
+    assert "CONFIRM_UNDO = False" in nb04_all_src
+    assert "SKIP_LIVE_PHOTOS = True" in nb04_all_src
+    assert "person_names.json" in nb04_all_src
+    assert "Face_References" in nb04_all_src
+    assert "video_rename_undo_log.json" in nb04_all_src
 
 
 def test_colab_restorer_notebook_py313_and_pytorch26_guardrails():

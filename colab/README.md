@@ -19,11 +19,11 @@
 
 ### 2. `02_AI人臉與搜圖工作台.ipynb`（私有 AI 智慧相簿超能工坊）
 - **功能**：
-  1. **👤 人臉辨識與自動人物分群**：採用 InsightFace (buffalo_l) 抽取 512 維人臉向量 + DBSCAN 聚類，自動生成家庭人物相簿。
+  1. **👤 人臉辨識與自動人物分群**：採用 InsightFace (buffalo_l) 抽取 512 維人臉向量 + DBSCAN 聚類，自動生成家庭人物相簿，並支援於面板中直接替人物取真名（存於共用 `Photo_AI_Index/person_names.json`）。
   2. **🔍 繁體中文自然語言搜圖**：Multilingual CLIP 多模態語義檢索，打字輸入「看海的背影」、「吹蠟燭」0.05 秒精準出圖。
   3. **🎨 現代 HTML5 雙軌操作面板**：
      - **線上互動**：內建 Gradio 現代 HTML5 介面（含相片瀑布流，支援手機瀏覽器連線）。
-     - **離線相簿**：一鍵匯出單檔純靜態 `Family_Album.html`，存於 Drive 隨時雙擊秒開！
+     - **離線相簿**：一鍵匯出單檔純靜態 `Family_Album.html`（優先顯示真實人名），存於 Drive 隨時雙擊秒開！
 - **時機**：相簿整理完畢後，隨時點開享受 AI 搜圖與人物分類。
 
 ### 3. `03_老照片畫質修復與超解析度.ipynb`（老照片五官重建與 4K 放大）
@@ -32,6 +32,13 @@
   2. **🔍 全圖 4 倍超解析度**：結合 Real-ESRGAN 4x+ 演算法，去除掃描噪點與壓縮雜訊，無損放大至 4K 高畫質。
   3. **🖼️ 互動雙模式**：支援 Gradio 網頁介面即時單張 Before/After 對比，亦可指定 Google Drive 年份相簿進行全自動批次修復，結果保存至 `Restored/`，原始照片 100% 唯讀保全。
 - **時機**：處理早期低解析度數位相片、手機老照片或實體紙本翻拍掃描檔時隨時使用。
+
+### 4. `04_影片人物辨識與規格化命名.ipynb`（影片人物辨識與規格化命名｜A+B 雙軌融合）
+- **功能**：
+  1. **👥 人臉來源 A+B 融合**：軌道 A 直接載入 TOOL 02 既有的 `faces_raw_vectors.npy`，透過「人物命名牆」替群組命名（寫入共用 `person_names.json`）；軌道 B 同步支援 `Photo_AI_Index/Face_References/<人名>/` 手動正面照補強。
+  2. **📅 命名模式 A+B 雙軌（日期只保留到天）**：模式 A 免 GPU 依 `Takeout JSON ➜ ffprobe ➜ 檔名` 統一為 `YYYY-MM-DD_原檔名`；模式 B 以本地 SSD 逐支抽幀＋InsightFace 認人升級為 `YYYY-MM-DD_人名_原檔名`（支援 A ➜ B 冪等升級不重複疊字）。
+  3. **🛡️ 四道安全護欄**：自動略過 iPhone Live Photo 配對短片、同步改名配對 `.json` Sidecar、預設輸出 `video_rename_plan.csv` 預覽並支援手動覆寫、正式執行自動寫入 `video_rename_undo_log.json` 供一鍵還原。
+- **時機**：相簿整理與人臉建檔完成後，想讓雲端硬碟各裝置混雜的影片（`IMG_7521.MOV`、`MVI_1909.MOV`、`VID...mp4`）一目了然時使用。
 
 ---
 
